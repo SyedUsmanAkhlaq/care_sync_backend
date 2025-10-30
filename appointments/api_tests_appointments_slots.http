@@ -1,0 +1,370 @@
+###############################################
+# CareSync Appointments & Available Slots API Tests
+# Use REST Client extension to send requests
+###############################################
+
+### Variables
+@baseUrl = http://localhost:8000/api/appointments
+@authUrl = http://localhost:8000/api/auth
+@contentType = application/json
+@doctorToken = YOUR_DOCTOR_TOKEN_HERE
+@patientToken = YOUR_PATIENT_TOKEN_HERE
+
+###############################################
+# SETUP: LOGIN
+###############################################
+
+### Login as doctor to get token
+POST {{authUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "password": "SecurePass123!"
+}
+
+### Login as patient to get token
+POST {{authUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient@example.com",
+  "password": "SecurePass123!"
+}
+
+###############################################
+# 1. GET AVAILABLE SLOTS
+###############################################
+
+### Get available slots for a doctor (Success case)
+# Replace doctor_id with actual doctor ID from your database
+# Date should be in the future
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-04&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Get available slots - Different date
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-05&consultation_type=in_person
+Authorization: Bearer {{patientToken}}
+
+### Get available slots - Next week
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-11&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+###############################################
+# 2. TEST ERROR CASES - AVAILABLE SLOTS
+###############################################
+
+### Error: Missing doctor_id
+GET {{baseUrl}}/appointments/available-slots/?date=2025-11-04&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Missing date
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Missing consultation_type
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-04
+Authorization: Bearer {{patientToken}}
+
+### Error: Invalid date format
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025/11/04&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Past date
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2024-01-01&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Invalid consultation_type
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-04&consultation_type=video
+Authorization: Bearer {{patientToken}}
+
+### Error: Non-existent doctor
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=99999&date=2025-11-04&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Doctor doesn't offer this consultation type
+# This will fail if doctor has is_available_online=false
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-04&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: No availability on this day
+# Try a day when doctor has no availability (e.g., Sunday if doctor doesn't work Sundays)
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-02&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Error: Unauthorized access (no token)
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-04&consultation_type=online
+
+###############################################
+# 3. CREATE APPOINTMENTS
+###############################################
+
+### Create appointment as patient
+# Patient can book an appointment with a doctor
+# Make sure the time slot is available first by checking available-slots
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "09:00:00",
+  "end_time": "09:30:00",
+  "consultation_type": "online",
+  "reason": "Regular checkup"
+}
+
+### Create another appointment
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "10:00:00",
+  "end_time": "10:30:00",
+  "consultation_type": "online",
+  "reason": "Follow-up consultation"
+}
+
+###############################################
+# 4. LIST APPOINTMENTS
+###############################################
+
+### Get all appointments for logged-in patient
+GET {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+
+### Get all appointments for logged-in doctor
+GET {{baseUrl}}/appointments/
+Authorization: Bearer {{doctorToken}}
+
+###############################################
+# 5. GET SPECIFIC APPOINTMENT
+###############################################
+
+### Get specific appointment by ID
+# Replace with actual appointment ID
+GET {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{patientToken}}
+
+###############################################
+# 6. UPDATE APPOINTMENT
+###############################################
+
+### Update appointment status (doctor confirming)
+# Replace with actual appointment ID
+PATCH {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "status": "confirmed"
+}
+
+### Update appointment - Add notes (doctor)
+PATCH {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "notes": "Patient responded well to treatment. Prescribed medication."
+}
+
+### Update appointment - Cancel (patient)
+PATCH {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "status": "cancelled"
+}
+
+###############################################
+# 7. TEST ERROR CASES - APPOINTMENTS
+###############################################
+
+### Error: Book slot that's already taken
+# First create an appointment
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "11:00:00",
+  "end_time": "11:30:00",
+  "consultation_type": "online",
+  "reason": "First booking"
+}
+
+# Then try to book the same slot (should fail)
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "11:00:00",
+  "end_time": "11:30:00",
+  "consultation_type": "online",
+  "reason": "Second booking - should fail"
+}
+
+### Error: Book past date
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2024-01-01",
+  "start_time": "09:00:00",
+  "end_time": "09:30:00",
+  "consultation_type": "online"
+}
+
+### Error: End time before start time
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "12:00:00",
+  "end_time": "11:30:00",
+  "consultation_type": "online"
+}
+
+### Error: Book outside doctor's availability
+# Book at a time when doctor is not available
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "23:00:00",
+  "end_time": "23:30:00",
+  "consultation_type": "online"
+}
+
+### Error: Book consultation type doctor doesn't offer
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-04",
+  "start_time": "09:00:00",
+  "end_time": "09:30:00",
+  "consultation_type": "in_person"
+}
+
+###############################################
+# 8. DELETE APPOINTMENT
+###############################################
+
+### Delete appointment
+# Replace with actual appointment ID
+DELETE {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{patientToken}}
+
+###############################################
+# WORKFLOW EXAMPLE: Complete Booking Flow
+###############################################
+
+### Step 1: Patient searches for available slots
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-06&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Step 2: Patient books an available slot
+POST {{baseUrl}}/appointments/
+Authorization: Bearer {{patientToken}}
+Content-Type: {{contentType}}
+
+{
+  "doctor": 1,
+  "date": "2025-11-06",
+  "start_time": "14:00:00",
+  "end_time": "14:30:00",
+  "consultation_type": "online",
+  "reason": "Consultation for headaches"
+}
+
+### Step 3: Check that the slot is now unavailable
+GET {{baseUrl}}/appointments/available-slots/?doctor_id=1&date=2025-11-06&consultation_type=online
+Authorization: Bearer {{patientToken}}
+
+### Step 4: Doctor views their appointments
+GET {{baseUrl}}/appointments/
+Authorization: Bearer {{doctorToken}}
+
+### Step 5: Doctor confirms the appointment
+PATCH {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "status": "confirmed"
+}
+
+### Step 6: After appointment, doctor adds notes
+PATCH {{baseUrl}}/appointments/{appointment_id}/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "status": "completed",
+  "notes": "Patient examined. Prescribed pain medication. Follow-up in 2 weeks."
+}
+
+###############################################
+# NOTES:
+#
+# 1. Endpoint Structure:
+#    - Available Slots: GET /api/appointments/appointments/available-slots/
+#    - List Appointments: GET /api/appointments/appointments/
+#    - Create: POST /api/appointments/appointments/
+#    - Detail: GET /api/appointments/appointments/{id}/
+#    - Update: PATCH /api/appointments/appointments/{id}/
+#    - Delete: DELETE /api/appointments/appointments/{id}/
+#
+# 2. Authentication:
+#    - All endpoints require authentication
+#    - Use Bearer token in Authorization header
+#    - Patients see their own appointments
+#    - Doctors see appointments with them
+#
+# 3. Available Slots Query Parameters:
+#    - doctor_id (required): Integer ID of the doctor
+#    - date (required): YYYY-MM-DD format
+#    - consultation_type (required): 'online' or 'in_person'
+#
+# 4. Appointment Creation:
+#    - Patient field is auto-populated from logged-in user
+#    - Don't include patient field in request body
+#    - System validates against doctor's availability
+#    - System prevents double-booking
+#
+# 5. Status Values:
+#    - pending: Initial status when created
+#    - confirmed: Doctor confirmed the appointment
+#    - completed: Appointment finished
+#    - cancelled: Appointment cancelled
+#
+# 6. Testing Tips:
+#    - First create doctor availability using previous test file
+#    - Make sure doctor has is_available_online=true or is_available_inperson=true
+#    - Use future dates only
+#    - Check available slots before booking
+#    - Note appointment IDs for update/delete operations
+#
+###############################################

@@ -1,0 +1,482 @@
+###############################################
+# CareSync Appointments API Tests
+# Use REST Client extension to send requests
+# Click "Send Request" above each request
+###############################################
+
+### Variables
+@baseUrl = http://localhost:8000/api/appointments
+@authUrl = http://localhost:8000/api/auth
+@contentType = application/json
+# Update this token after logging in as a doctor
+@doctorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYxNzQ3NTc5LCJpYXQiOjE3NjE3NDcyNzksImp0aSI6IjA2NjNlZTc0OTA1ODRhODVhOGIwZDEwMmYxZjJhZjM5IiwidXNlcl9pZCI6IjNkNTlkMzA0LTFmMjYtNGExZi1hNTdlLTU0OWNlODI0ZTk5OSJ9.6xhZFW8qSRrYBTnQ8ile7g1gRklGFlH1C-57aDy1wyE
+
+###############################################
+# SETUP: LOGIN AS DOCTOR
+# Run this first to get your access token
+###############################################
+
+### Login as doctor to get token
+POST {{authUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "password": "SecurePass123!"
+}
+
+###############################################
+# 1. CREATE DOCTOR AVAILABILITY
+###############################################
+
+### Create availability - Monday morning (Online)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online",
+  "is_active": true
+}
+
+### Create availability - Monday afternoon (In-Person)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "14:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person",
+  "is_active": true
+}
+
+### Create availability - Tuesday (Online)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 1,
+  "start_time": "10:00:00",
+  "end_time": "13:00:00",
+  "slot_duration": 45,
+  "consultation_type": "online",
+  "is_active": true
+}
+
+### Create availability - Wednesday (In-Person)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 2,
+  "start_time": "09:00:00",
+  "end_time": "16:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person",
+  "is_active": true
+}
+
+### Create availability - Friday evening (Online)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 4,
+  "start_time": "18:00:00",
+  "end_time": "21:00:00",
+  "slot_duration": 20,
+  "consultation_type": "online",
+  "is_active": true
+}
+
+### Create availability - Saturday (In-Person) - Full day
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 5,
+  "start_time": "08:00:00",
+  "end_time": "18:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person",
+  "is_active": true
+}
+
+###############################################
+# 2. LIST ALL AVAILABILITIES
+###############################################
+
+### Get all availabilities for logged-in doctor
+GET {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+
+###############################################
+# 3. GET SPECIFIC AVAILABILITY
+###############################################
+
+### Get specific availability by ID
+# Replace '1' with actual availability ID from list response
+GET {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+
+###############################################
+# 4. UPDATE AVAILABILITY
+###############################################
+
+### Update availability - Change slot duration (PATCH - Partial update)
+# Replace '1' with actual availability ID
+PATCH {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "slot_duration": 45
+}
+
+### Update availability - Change time slot (PATCH)
+# Replace '1' with actual availability ID
+PATCH {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "start_time": "09:30:00",
+  "end_time": "12:30:00"
+}
+
+### Update availability - Mark as inactive (PATCH)
+# Replace '1' with actual availability ID
+PATCH {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "is_active": false
+}
+
+### Update availability - Full update (PUT)
+# Replace '1' with actual availability ID
+PUT {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online",
+  "is_active": true
+}
+
+###############################################
+# 5. DELETE AVAILABILITY
+###############################################
+
+### Delete availability
+# Replace '1' with actual availability ID
+DELETE {{baseUrl}}/availability/1/
+Authorization: Bearer {{doctorToken}}
+
+###############################################
+# 6. TEST ERROR CASES
+###############################################
+
+### Test: Create without authentication (should fail with 401)
+POST {{baseUrl}}/availability/
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: Create with patient token (should fail - only doctors allowed)
+# First login as patient to get token
+POST {{authUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient@example.com",
+  "password": "SecurePass123!"
+}
+
+# Then try to create availability with patient token (should fail)
+POST {{baseUrl}}/availability/
+Authorization: Bearer YOUR_PATIENT_TOKEN_HERE
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: End time before start time (should fail with 400)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "12:00:00",
+  "end_time": "09:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: Invalid slot duration (should fail with 400)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": -10,
+  "consultation_type": "online"
+}
+
+### Test: Invalid consultation type (should fail with 400)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "invalid_type"
+}
+
+### Test: Invalid day of week (should fail with 400)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 10,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: Missing required fields (should fail with 400)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0
+  // Missing start_time, end_time, consultation_type
+}
+
+### Test: Overlapping time slots - same day and consultation type (should fail)
+# First create a slot
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 3,
+  "start_time": "10:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+# Then try to create overlapping slot (should fail)
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 3,
+  "start_time": "11:00:00",
+  "end_time": "13:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: Online consultation when doctor doesn't offer online (should fail)
+# Note: This will only fail if the doctor's profile has is_available_online = false
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Test: In-person consultation when doctor doesn't offer in-person (should fail)
+# Note: This will only fail if the doctor's profile has is_available_inperson = false
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "12:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person"
+}
+
+###############################################
+# 7. BATCH CREATE - FULL WEEK SCHEDULE
+###############################################
+
+### Create Monday schedule
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 0,
+  "start_time": "09:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Create Tuesday schedule
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 1,
+  "start_time": "09:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person"
+}
+
+### Create Wednesday schedule
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 2,
+  "start_time": "09:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+### Create Thursday schedule
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 3,
+  "start_time": "09:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "in_person"
+}
+
+### Create Friday schedule
+POST {{baseUrl}}/availability/
+Authorization: Bearer {{doctorToken}}
+Content-Type: {{contentType}}
+
+{
+  "day_of_week": 4,
+  "start_time": "09:00:00",
+  "end_time": "17:00:00",
+  "slot_duration": 30,
+  "consultation_type": "online"
+}
+
+###############################################
+# NOTES:
+#
+# 1. Getting Started:
+#    a. First, login as a doctor using the login endpoint at the top
+#    b. Copy the "access" token from the login response
+#    c. Replace "@doctorToken = YOUR_DOCTOR_ACCESS_TOKEN_HERE" at the top
+#    d. Now you can run all other requests
+#
+# 2. Day of Week Values:
+#    0 = Monday
+#    1 = Tuesday
+#    2 = Wednesday
+#    3 = Thursday
+#    4 = Friday
+#    5 = Saturday
+#    6 = Sunday
+#
+# 3. Time Format:
+#    - Use 24-hour format: "HH:MM:SS"
+#    - Examples: "09:00:00", "14:30:00", "17:00:00"
+#
+# 4. Consultation Types:
+#    - "online" = Online consultation
+#    - "in_person" = In-person consultation
+#    - Doctor must have corresponding availability flag enabled in profile
+#
+# 5. Slot Duration:
+#    - Value in minutes
+#    - Must be positive integer
+#    - Common values: 15, 20, 30, 45, 60
+#
+# 6. Validation Rules:
+#    - End time must be after start time
+#    - Slot duration must be greater than 0
+#    - Cannot create overlapping slots for same day and consultation type
+#    - Doctor must offer the consultation type in their profile
+#    - Only doctors can access this API (patients will get empty results)
+#
+# 7. Response Codes:
+#    - 200 OK: Successful GET, PATCH, DELETE
+#    - 201 Created: Successful POST
+#    - 400 Bad Request: Validation errors
+#    - 401 Unauthorized: Missing or invalid token
+#    - 403 Forbidden: Patient trying to access doctor-only endpoint
+#    - 404 Not Found: Availability ID doesn't exist
+#
+# 8. Tips:
+#    - Use GET request first to see existing availabilities and their IDs
+#    - Replace ID placeholders (like '/1/') with actual IDs from your data
+#    - You can have multiple availabilities per day (e.g., morning/afternoon)
+#    - But they cannot overlap if they're the same consultation type
+#    - Online and in-person slots can overlap on the same day
+#
+# 9. Common Workflows:
+#    a. Setup doctor's weekly schedule:
+#       - Create 5-7 availability records (one per working day)
+#    b. Update specific day:
+#       - GET /availability/ to find the ID
+#       - PATCH /availability/{id}/ with new times
+#    c. Temporarily disable availability:
+#       - PATCH /availability/{id}/ with {"is_active": false}
+#    d. Remove old schedule:
+#       - DELETE /availability/{id}/
+#
+###############################################

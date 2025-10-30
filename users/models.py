@@ -16,7 +16,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True)
-    phone = models.CharField(max_length=15, blank=True)
+    phone = models.CharField(max_length=15)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
     
     first_name = models.CharField(max_length=50)
@@ -26,8 +26,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
-    is_verified = models.BooleanField(default=False)
-    
+
     date_joined = models.DateTimeField(default=timezone.now)
     last_login = models.DateTimeField(null=True, blank=True)
     
@@ -102,14 +101,6 @@ class Patient(models.Model):
     emergency_contact_phone = models.CharField(max_length=15, blank=True)
     emergency_contact_relationship = models.CharField(max_length=50, blank=True)
 
-    # Address
-    address_line_1 = models.CharField(max_length=100, blank=True)
-    address_line_2 = models.CharField(max_length=100, blank=True, null=True)
-    city = models.CharField(max_length=50, blank=True)
-    state = models.CharField(max_length=50, blank=True)
-    zip_code = models.CharField(max_length=20, blank=True)
-    country = models.CharField(max_length=50, blank=True)
-
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -133,34 +124,28 @@ class Patient(models.Model):
             (today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day)
         )
 
-    @property
-    def full_address(self):
-        """Return complete address as a string"""
-        parts = [self.address_line_1, self.address_line_2, self.city, self.state, self.zip_code, self.country]
-        return ', '.join(filter(None, parts))
-
 
 class Doctor(models.Model):
     """Doctor-specific profile extending base User"""
-    
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='doctor_profile')
-    
-    # Professional information
-    specialization = models.CharField(max_length=100)
-    license_number = models.CharField(max_length=50, unique=True)
+
+    # Professional information - allow blank/null for initial registration
+    specialization = models.CharField(max_length=100, blank=True)
+    license_number = models.CharField(max_length=50, unique=True, null=True, blank=True)
     years_of_experience = models.PositiveIntegerField(default=0)
-    qualification = models.CharField(max_length=200, help_text="e.g., MBBS, MD")
-    
+    qualification = models.CharField(max_length=200, blank=True, help_text="e.g., MBBS, MD")
+
     # Biography
     bio = models.TextField(blank=True, help_text="Professional biography")
-    
-    # Consultation fees
-    consultation_fee = models.DecimalField(max_digits=10, decimal_places=2)
+
+    # Consultation fees - allow null/blank for initial registration
+    consultation_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     online_consultation_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     
     # Availability
     is_available_online = models.BooleanField(default=False)
-    is_available_inperson = models.BooleanField(default=True)
+    is_available_inperson = models.BooleanField(default=False)
     
     # Verification (auto-verified since admin adds them)
     is_verified = models.BooleanField(default=False, help_text="Admin verification status")
@@ -178,3 +163,30 @@ class Doctor(models.Model):
     
     def __str__(self):
         return f"Dr. {self.user.get_full_name()} - {self.specialization}"
+
+
+
+class PasswordReset(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_resets')
+    otp = models.CharField(max_length=4)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'password_resets'
+        verbose_name = 'Password Reset'
+        verbose_name_plural = 'Password Resets'
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Password Reset for {self.user.get_full_name()}"
+
+    def is_expired(self):
+
+        from datetime import timedelta
+        from django.utils import timezone
+
+        expiry_time = self.created_at + timedelta(minutes=10)
+        return timezone.now() > expiry_time
+
+        

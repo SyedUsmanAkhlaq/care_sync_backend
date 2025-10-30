@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'users',
+    'appointments',
 ]
 
 MIDDLEWARE = [
@@ -131,3 +132,38 @@ AUTH_USER_MODEL = 'users.User'
 # Media files config
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+
+# REST Framework Configuration
+REST_FRAMEWORK = {
+    # Custom exception handler for standardized error responses
+    'EXCEPTION_HANDLER': 'caresync.common.custom_exception_handler.custom_exception_handler',
+
+    # Default authentication classes
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+
+    # Default renderer classes
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+
+    # Default parser classes
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+        'rest_framework.parsers.MultiPartParser',
+        'rest_framework.parsers.FormParser',
+    ],
+
+    # Pagination
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+
+    # Error handling
+    'NON_FIELD_ERRORS_KEY': 'non_field_errors',
+}
+
+# Console backend - prints emails to terminal instead of sending
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@caresync.com'

@@ -1,0 +1,368 @@
+###############################################
+# CareSync API Tests
+# Use REST Client extension to send requests
+# Click "Send Request" above each request
+###############################################
+
+### Variables
+@baseUrl = http://localhost:8000/api/auth
+@contentType = application/json
+
+###############################################
+# 1. PATIENT REGISTRATION
+###############################################
+
+### Register a new patient
+POST {{baseUrl}}/register/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+5@example.com",
+  "password": "SecurePass123!",
+  "password_confirm": "SecurePass123!",
+  "first_name": "John",
+  "last_name": "Doe",
+  "phone": "1234567890",
+  "role": "patient"
+}
+
+###############################################
+# 2. DOCTOR REGISTRATION
+###############################################
+
+### Register a new doctor
+POST {{baseUrl}}/register/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "password": "SecurePass123!",
+  "password_confirm": "SecurePass123!",
+  "first_name": "Sarah",
+  "last_name": "Smith",
+  "phone": "9876543210",
+  "specialization": "Cardiologist",
+  "license_number": "MD123456",
+  "years_of_experience": 10,
+  "qualification": "MBBS, MD Cardiology",
+  "consultation_fee": 500.00,
+  "online_consultation_fee": 300.00,
+  "bio": "Experienced cardiologist with 10 years of practice",
+  "is_available_online": true,
+  "is_available_inperson": true
+}
+
+###############################################
+# 3. LOGIN - PATIENT
+###############################################
+### Login as patient
+POST {{baseUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+1@example.com",
+  "password": "SecurePass123!"
+}
+
+###############################################
+# 4. LOGIN - DOCTOR
+###############################################
+
+### Login as doctor
+POST {{baseUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "password": "SecurePass123!"
+}
+
+###############################################
+# 5. TEST ERROR CASES
+###############################################
+
+### Test: Missing required field (should fail)
+POST {{baseUrl}}/register/patient/
+Content-Type: {{contentType}}
+
+{
+  "email": "test@example.com",
+  "password": "SecurePass123!",
+  "password_confirm": "SecurePass123!",
+  "first_name": "Test"
+  // Missing last_name and phone - should return 400 error
+}
+
+### Test: Password mismatch (should fail)
+POST {{baseUrl}}/register/patient/
+Content-Type: {{contentType}}
+
+{
+  "email": "test2@example.com",
+  "password": "SecurePass123!",
+  "password_confirm": "DifferentPass123!",
+  "first_name": "Test",
+  "last_name": "User",
+  "phone": "1234567890"
+}
+
+### Test: Duplicate email (should fail after first registration)
+POST {{baseUrl}}/register/patient/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient@example.com",
+  "password": "SecurePass123!",
+  "password_confirm": "SecurePass123!",
+  "first_name": "Duplicate",
+  "last_name": "User",
+  "phone": "9999999999"
+}
+
+### Test: Invalid login credentials (should fail)
+POST {{baseUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "nonexistent@example.com",
+  "password": "WrongPassword123!"
+}
+
+###############################################
+# 6. PATIENT PROFILE MANAGEMENT (Requires Authentication)
+###############################################
+
+### Get Patient Profile
+# First login as patient to get token, then copy access token below
+GET {{baseUrl}}/patient/profile/
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYxNTU3MTM5LCJpYXQiOjE3NjE1NTY4MzksImp0aSI6IjE0MDAwMjExMzNjMjQyNDNiMmE1MTViNjFiMzYyYzBmIiwidXNlcl9pZCI6IjJhODZlM2EzLTgxNzEtNGJkMi05ZWNjLTI3MWMyNmRlZmU1ZSJ9.xDKvISoB3hwPc_vNihRBJCEovvbrryoDbiikCwVaBfE
+
+### Update Patient Profile (JSON data)
+PATCH {{baseUrl}}/patient/profile/
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYxNTU3MTM5LCJpYXQiOjE3NjE1NTY4MzksImp0aSI6IjE0MDAwMjExMzNjMjQyNDNiMmE1MTViNjFiMzYyYzBmIiwidXNlcl9pZCI6IjJhODZlM2EzLTgxNzEtNGJkMi05ZWNjLTI3MWMyNmRlZmU1ZSJ9.xDKvISoB3hwPc_vNihRBJCEovvbrryoDbiikCwVaBfE
+Content-Type: {{contentType}}
+
+{
+  "gender": "male",
+  "date_of_birth": "1990-05-15",
+  "blood_group": "A+",
+  "weight": 75.5,
+  "height": 180.0,
+  "allergies": "Penicillin, Peanuts",
+  "medical_condition": "Mild asthma",
+  "emergency_contact_name": "Jane Doe",
+  "emergency_contact_phone": "9876543210",
+  "emergency_contact_relationship": "Spouse"
+}
+
+### Update Patient Profile with Picture (multipart/form-data)
+# Note: REST Client extension supports file uploads
+# Create a test image file or use an existing one
+PATCH {{baseUrl}}/patient/profile/
+Authorization: Bearer YOUR_PATIENT_ACCESS_TOKEN_HERE
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="profile_picture"; filename="profile.jpg"
+Content-Type: image/jpeg
+
+< ./test_images/profile.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="gender"
+
+male
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="blood_group"
+
+A+
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+###############################################
+# 7. DOCTOR PROFILE MANAGEMENT (Requires Authentication)
+###############################################
+
+### Get Doctor Profile
+# First login as doctor to get token, then copy access token below
+GET {{baseUrl}}/doctor/profile/
+Authorization: Bearer YOUR_DOCTOR_ACCESS_TOKEN_HERE
+
+### Update Doctor Profile (JSON data)
+PATCH {{baseUrl}}/doctor/profile/
+Authorization: Bearer YOUR_DOCTOR_ACCESS_TOKEN_HERE
+Content-Type: {{contentType}}
+
+{
+  "specialization": "Cardiology & Internal Medicine",
+  "years_of_experience": 12,
+  "qualification": "MBBS, MD Cardiology, FACC",
+  "bio": "Board-certified cardiologist with over 12 years of experience treating cardiovascular diseases.",
+  "consultation_fee": 600.00,
+  "online_consultation_fee": 350.00,
+  "is_available_online": true,
+  "is_available_inperson": true
+}
+
+### Update Doctor Profile with Picture (JSON - simplified approach)
+# For file uploads, use multipart/form-data similar to patient example above
+PATCH {{baseUrl}}/doctor/profile/
+Authorization: Bearer YOUR_DOCTOR_ACCESS_TOKEN_HERE
+Content-Type: {{contentType}}
+
+{
+  "bio": "Updated bio with more details about my expertise",
+  "consultation_fee": 650.00
+}
+
+###############################################
+# 8. PASSWORD RESET FLOW
+###############################################
+
+### Step 1: Request Password Reset (Send OTP)
+# This endpoint sends an OTP to the registered email
+POST {{baseUrl}}/password-reset/request/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+2@example.com"
+}
+
+### Step 2: Reset Password with OTP
+# After receiving OTP via email, use it to reset password
+# Replace "1234" with the actual OTP received in email
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+2@example.com",
+  "otp": "8630",
+  "new_password": "NewSecurePass123!",
+  "password_confirm": "NewSecurePass123!"
+}
+
+### Test: Request OTP for non-existent email (should succeed with generic message)
+# Security: Returns success even for non-existent emails to prevent email enumeration
+POST {{baseUrl}}/password-reset/request/
+Content-Type: {{contentType}}
+
+{
+  "email": "nonexistent@example.com"
+}
+
+### Test: Reset password with invalid OTP (should fail)
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+1@example.com",
+  "otp": "9999",
+  "new_password": "NewSecurePass123!",
+  "password_confirm": "NewSecurePass123!"
+}
+
+### Test: Reset password with mismatched passwords (should fail)
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+1@example.com",
+  "otp": "1234",
+  "new_password": "NewSecurePass123!",
+  "password_confirm": "DifferentPass123!"
+}
+
+### Test: Reset password with weak password (should fail)
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+1@example.com",
+  "otp": "1234",
+  "new_password": "weak",
+  "password_confirm": "weak"
+}
+
+### Test: Request OTP with invalid email format (should fail)
+POST {{baseUrl}}/password-reset/request/
+Content-Type: {{contentType}}
+
+{
+  "email": "invalid-email"
+}
+
+### Test: Reset password with expired OTP (should fail)
+# Note: OTP expires after 10 minutes - wait 10+ minutes after requesting OTP to test this
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "patient+1@example.com",
+  "otp": "1234",
+  "new_password": "NewSecurePass123!",
+  "password_confirm": "NewSecurePass123!"
+}
+
+### Test: Complete Password Reset Flow (Step by Step)
+# 1. First, request OTP
+POST {{baseUrl}}/password-reset/request/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com"
+}
+
+# 2. Check your email/console for OTP and use it to reset password
+POST {{baseUrl}}/password-reset/confirm/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "otp": "REPLACE_WITH_ACTUAL_OTP",
+  "new_password": "UpdatedSecurePass123!",
+  "password_confirm": "UpdatedSecurePass123!"
+}
+
+# 3. Verify password reset by logging in with new password
+POST {{baseUrl}}/login/
+Content-Type: {{contentType}}
+
+{
+  "email": "doctor@example.com",
+  "password": "UpdatedSecurePass123!"
+}
+
+###############################################
+# NOTES:
+#
+# 1. To run a request:
+#    - Click "Send Request" link above each request
+#    - Or use shortcut: Ctrl+Alt+R (Windows/Linux) or Cmd+Alt+R (Mac)
+#
+# 2. Variables:
+#    - Defined at the top with @ symbol
+#    - Used with {{variableName}} syntax
+#
+# 3. Authentication for profile endpoints:
+#    a. Register or login first to get access token
+#    b. Copy the "access" token from response
+#    c. Replace "YOUR_PATIENT_ACCESS_TOKEN_HERE" or "YOUR_DOCTOR_ACCESS_TOKEN_HERE"
+#    d. Token format: "Bearer eyJ0eXAiOiJKV1QiLCJhbGc..."
+#
+# 4. Profile picture uploads:
+#    - Create a folder: mkdir test_images
+#    - Add a test image: test_images/profile.jpg
+#    - Or use absolute path to any image on your system
+#
+# 5. Expected responses:
+#    - Success: 200 (login/update) or 201 (registration)
+#    - Client error: 400 (validation failed)
+#    - Unauthorized: 401 (missing/invalid token)
+#    - Forbidden: 403 (wrong role accessing endpoint)
+#    - Server error: 500 (something broke)
+#
+# 6. Password Reset Flow:
+#    - OTPs expire after 10 minutes
+#    - For testing, check console output for OTP (if email not configured)
+#    - Each OTP can only be used once
+#    - Old OTPs are invalidated when requesting a new one
+#
+###############################################
